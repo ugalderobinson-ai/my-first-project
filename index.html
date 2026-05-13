@@ -1,0 +1,796 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHIRT-IT | Pro Design Studio - Custom Apparel Made Easy</title>
+    <meta name="description" content="Design your own custom apparel with SHIRT-IT. Create unique t-shirts, hoodies, jerseys and more with our easy-to-use design tools.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👕</text></svg>">
+    <link rel="stylesheet" href="style.css">
+    <!-- html2canvas for design download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <span id="toast-icon">✓</span>
+        <span id="toast-message">Success!</span>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="logo" onclick="showSection('hero')">SHIRT-IT</div>
+        <div class="nav-links">
+            <span id="nav-hero" class="active" onclick="showSection('hero')">🏠 Home</span>
+            <span id="nav-gallery" onclick="showSection('gallery')">🎨 Shop</span>
+            <span id="nav-designer" onclick="showSection('designer')">✏️ Design</span>
+            <span id="nav-cart" onclick="showSection('cart-section')" style="position: relative;">
+                🛒 Cart <span id="cart-count" class="cart-badge">0</span>
+            </span>
+            <span id="nav-auth" onclick="showSection('login-section')">🔐 Login</span>
+            <span id="nav-user" style="display: none;" onclick="showSection('profile-section')">👤 Profile</span>
+            <span id="nav-notif" style="display: none; position: relative;" onclick="toggleNotifPanel(event)">
+                🔔 <span id="notif-count" class="cart-badge" style="display:none;">0</span>
+            </span>
+            <span id="nav-admin" class="admin-login-link" style="display: none;" onclick="showSection('admin-dashboard')">🔐 Admin</span>
+            <span class="admin-login-link" onclick="showAdminLogin()">🔑</span>
+        </div>
+        <!-- Notification panel -->
+        <div id="notif-panel" class="notif-panel" style="display:none;">
+            <div class="notif-header">
+                <strong>Notifications</strong>
+                <span style="font-size:.75rem;color:#718096;">In-app delivery alerts</span>
+            </div>
+            <div id="notif-list"></div>
+        </div>
+    </nav>
+-++
+    <!-- CANCEL ORDER MODAL -->
+    <div id="cancel-order-modal" class="modal">
+        <div class="modal-content" style="max-width: 460px;">
+            <span class="close-modal" onclick="closeCancelModal()">×</span>
+            <h3 style="color:#f5576c; margin-bottom: 8px;">Cancel order <span id="cancel-order-id"></span></h3>
+            <p style="color:#718096; margin-bottom:20px;">Tell us why you're cancelling.</p>
+            <div id="cancel-reasons" style="display:flex; flex-direction:column; gap:8px;">
+                <label class="reason-opt"><input type="radio" name="cancel-reason" value="Changed my mind" checked> Changed my mind</label>
+                <label class="reason-opt"><input type="radio" name="cancel-reason" value="Found a better price elsewhere"> Found a better price elsewhere</label>
+                <label class="reason-opt"><input type="radio" name="cancel-reason" value="Ordered by mistake"> Ordered by mistake</label>
+                <label class="reason-opt"><input type="radio" name="cancel-reason" value="Shipping is taking too long"> Shipping is taking too long</label>
+                <label class="reason-opt"><input type="radio" name="cancel-reason" value="Wrong size or color"> Wrong size or color</label>
+                <label class="reason-opt"><input type="radio" name="cancel-reason" value="Other"> Other</label>
+            </div>
+            <div class="form-group" style="margin-top:15px;">
+                <label>Additional details (optional):</label>
+                <textarea id="cancel-details" rows="3" placeholder="Anything else we should know?"></textarea>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn-secondary" onclick="closeCancelModal()" style="flex:1;">Keep order</button>
+                <button class="btn-primary" onclick="confirmCancelOrder()" style="flex:1; background:linear-gradient(135deg,#f5576c,#f093fb);">Confirm cancellation</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN LOGIN MODAL -->
+    <div id="admin-login-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <span class="close-modal" onclick="closeAdminLogin()">×</span>
+            <h3 style="color: #f5576c; text-align: center; margin-bottom: 25px;">🔐 Admin Access</h3>
+            <div class="form-group">
+                <label>Username:</label>
+                <input type="text" id="admin-username" placeholder="Enter admin username">
+            </div>
+            <div class="form-group">
+                <label>Password:</label>
+                <input type="password" id="admin-password" placeholder="Enter password">
+            </div>
+            <button class="btn-primary" onclick="adminLogin()" style="width: 100%; margin-top: 10px;">Login</button>
+            <p class="admin-hint">Hint: Default credentials - admin / CARROT</p>
+        </div>
+    </div>
+
+    <!-- QUICK VIEW MODAL -->
+    <div id="quick-view-modal" class="modal" onclick="closeModal(event)">
+        <div class="modal-content" style="max-width: 700px;">
+            <span class="close-modal" onclick="closeModal()">×</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                <div id="modal-preview" style="background: linear-gradient(135deg, #667eea22 0%, #764ba266 100%); border-radius: 16px; padding: 40px; display: flex; align-items: center; justify-content: center; min-height: 300px;">
+                </div>
+                <div>
+                    <h3 id="modal-title" style="margin-bottom: 15px;">Product Name</h3>
+                    <p id="modal-desc" style="color: #718096; margin-bottom: 20px;">Description</p>
+                    <h2 id="modal-price" style="color: #667eea; margin-bottom: 25px;">₱500</h2>
+                    
+                    <h4 style="margin-bottom: 15px;">Select Size:</h4>
+                    <div class="size-selector">
+                        <button class="size-btn" onclick="selectSize(this, 'XS')">XS</button>
+                        <button class="size-btn" onclick="selectSize(this, 'S')">S</button>
+                        <button class="size-btn" onclick="selectSize(this, 'M')" style="border-color: #667eea;">M</button>
+                        <button class="size-btn selected" onclick="selectSize(this, 'L')">L</button>
+                        <button class="size-btn" onclick="selectSize(this, 'XL')">XL</button>
+                        <button class="size-btn" onclick="selectSize(this, 'XXL')">XXL</button>
+                    </div>
+                    
+                    <button class="btn-primary" onclick="addFromModal()" style="width: 100%; margin-top: 25px;">Add to Cart 🛒</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- HERO SECTION -->
+        <section id="hero" class="box active">
+            <h1 style="font-size: 3rem; margin-bottom: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                Wear Your Imagination</h1>
+            <p style="font-size: 1.2rem; color: #718096; max-width: 600px; margin: 0 auto 30px;">Design your own premium
+                apparel or choose from our curated collection of ready-made designs.</p>
+            <div class="hero-buttons">
+                <button class="btn-primary" onclick="showSection('gallery')">Browse Shop 🛍️</button>
+                <button class="btn-secondary" onclick="showSection('designer')">Create Custom Design ✏️</button>
+            </div>
+
+            <div style="margin-top: 60px; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px;">
+                <div style="padding: 30px; background: white; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                    <div style="font-size: 3rem; margin-bottom: 15px;">🎨</div>
+                    <h4 style="margin-bottom: 10px; color: #667eea;">Easy Design Tools</h4>
+                    <p style="color: #718096; font-size: 0.95rem;">Upload images or add text with our intuitive design
+                        studio</p>
+                </div>
+                <div style="padding: 30px; background: white; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                    <div style="font-size: 3rem; margin-bottom: 15px;">⚡</div>
+                    <h4 style="margin-bottom: 10px; color: #667eea;">Fast Delivery</h4>
+                    <p style="color: #718096; font-size: 0.95rem;">Get your custom shirts delivered within 3-5 business
+                        days</p>
+                </div>
+                <div style="padding: 30px; background: white; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                    <div style="font-size: 3rem; margin-bottom: 15px;">💎</div>
+                    <h4 style="margin-bottom: 10px; color: #667eea;">Premium Quality</h4>
+                    <p style="color: #718096; font-size: 0.95rem;">100% cotton and polyester blends for maximum comfort
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- GALLERY SECTION -->
+        <section id="gallery" class="box">
+            <h3>🎨 Ready-Made Designs</h3>
+            <p style="color: #718096; margin-bottom: 30px;">Choose from our curated collection of premium designs</p>
+
+            <div class="filter-tabs">
+                <button class="filter-btn active" onclick="filterGallery('all')">All Items</button>
+                <button class="filter-btn" onclick="filterGallery('tshirt')">T-Shirts</button>
+                <button class="filter-btn" onclick="filterGallery('jersey')">Jerseys</button>
+                <button class="filter-btn" onclick="filterGallery('hoodie')">Hoodies</button>
+                <button class="filter-btn" onclick="filterGallery('tank')">Tank Tops</button>
+                <button class="filter-btn" onclick="filterGallery('longsleeve')">Long Sleeves</button>
+            </div>
+
+            <div id="gallery-grid" class="gallery-grid"></div>
+        </section>
+
+        <!-- CUSTOM DESIGNER SECTION -->
+        <section id="designer" class="box">
+            <h3>🎨 Custom Design Studio</h3>
+            <p style="color: #718096; margin-bottom: 30px;">Create your unique design with our advanced tools</p>
+
+            <div class="shirt-type-selector">
+                <div class="type-option selected" data-type="tshirt" onclick="selectShirtType('tshirt')">
+                    <div class="type-icon">👕</div>
+                    <div class="type-label">T-Shirt<br><span style="color: #667eea; font-size: 1.1rem;">₱500</span>
+                    </div>
+                </div>
+                <div class="type-option" data-type="jersey" onclick="selectShirtType('jersey')">
+                    <div class="type-icon">🏃</div>
+                    <div class="type-label">Jersey<br><span style="color: #667eea; font-size: 1.1rem;">₱800</span></div>
+                </div>
+                <div class="type-option" data-type="hoodie" onclick="selectShirtType('hoodie')">
+                    <div class="type-icon">🧥</div>
+                    <div class="type-label">Hoodie<br><span style="color: #667eea; font-size: 1.1rem;">₱700</span>
+                    </div>
+                </div>
+                <div class="type-option" data-type="tank" onclick="selectShirtType('tank')">
+                    <div class="type-icon">🎽</div>
+                    <div class="type-label">Tank Top<br><span style="color: #667eea; font-size: 1.1rem;">₱400</span>
+                    </div>
+                </div>
+                <div class="type-option" data-type="longsleeve" onclick="selectShirtType('longsleeve')">
+                    <div class="type-icon">👔</div>
+                    <div class="type-label">Long Sleeve<br><span style="color: #667eea; font-size: 1.1rem;">₱700</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="designer-workspace">
+                <div class="preview-area">
+                    <div id="shirt-container" class="shirt-container">
+                        <div id="shirt-base" class="realistic-shirt">
+                            <svg viewBox="0 0 400 480" class="shirt-svg">
+                                <defs>
+                                    <filter id="shadow">
+                                        <feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.3"/>
+                                    </filter>
+                                    <linearGradient id="shirtGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
+                                        <stop offset="100%" style="stop-color:#f5f5f5;stop-opacity:1" />
+                                    </linearGradient>
+                                </defs>
+                                <path id="shirt-path" class="shirt-body" 
+                                      d="M100,40 C100,40 130,20 150,15 C170,10 230,10 250,15 C270,20 300,40 300,40 L340,70 C340,70 360,85 370,90 C380,95 385,100 380,110 C375,120 365,130 355,140 C345,150 330,145 320,140 C310,135 305,130 305,130 L305,420 C305,420 300,440 280,445 C260,450 140,450 120,445 C100,440 95,420 95,420 L95,130 C95,130 90,135 80,140 C70,145 55,150 45,140 C35,130 25,120 20,110 C15,100 20,95 30,90 C40,85 60,70 60,70 L100,40 Z" 
+                                      fill="url(#shirtGradient)" 
+                                      stroke="#e2e8f0" 
+                                      stroke-width="2"
+                                      filter="url(#shadow)"></path>
+                                <path class="neck-line" d="M150,15 C170,35 230,35 250,15 C230,10 170,10 150,15 Z" fill="#e2e8f0" opacity="0.5"></path>
+                                <path class="seam-left" d="M100,40 L95,130" stroke="#e2e8f0" stroke-width="1" fill="none" opacity="0.5"></path>
+                                <path class="seam-right" d="M300,40 L305,130" stroke="#e2e8f0" stroke-width="1" fill="none" opacity="0.5"></path>
+                                <path class="hem" d="M95,420 Q200,425 305,420" stroke="#e2e8f0" stroke-width="1" fill="none" opacity="0.3"></path>
+                            </svg>
+
+                            <div id="design-layer" class="design-layer">
+                                <div id="shirt-text-display" class="shirt-text" style="color: #000000; font-family: 'Arial Black', Arial, sans-serif;">YOUR TEXT
+                                </div>
+                                <img id="uploaded-design" class="uploaded-design" style="display: none;" alt="Design">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preview-actions">
+                        <button class="btn-download" onclick="downloadDesign()">📥 Save Design Image</button>
+                        <div class="share-box">
+                            <button class="btn-fb" onclick="share('fb')" title="Share on Facebook">f</button>
+                            <button class="btn-tw" onclick="share('tw')" title="Share on X/Twitter">𝕏</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="design-controls">
+                    <div class="design-tabs">
+                        <button class="tab-btn active" id="tab-text" onclick="switchDesignTab('text')">Text Design</button>
+                        <button class="tab-btn" id="tab-image" onclick="switchDesignTab('image')">Upload Image</button>
+                    </div>
+
+                    <div id="text-panel" class="design-panel active">
+                        <div class="form-group">
+                            <label>Your Text:</label>
+                            <input type="text" id="custom-text" placeholder="Enter your text..." maxlength="30" oninput="updateTextDesign()">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Font Family:</label>
+                                <select id="font-family" onchange="updateTextDesign()">
+                                    <option value="Arial Black, Arial, sans-serif">Modern Bold</option>
+                                    <option value="Brush Script MT, cursive">Elegant Script</option>
+                                    <option value="Courier New, monospace">Retro Type</option>
+                                    <option value="Impact, sans-serif">Impact</option>
+                                    <option value="Georgia, serif">Classic Serif</option>
+                                    <option value="Comic Sans MS, cursive">Fun & Playful</option>
+                                    <option value="Times New Roman, serif">Traditional</option>
+                                    <option value="Verdana, sans-serif">Clean & Simple</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Text Color:</label>
+                                <input type="color" id="text-color" value="#000000" onchange="updateTextDesign()">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Font Size: <span class="range-value" id="font-size-value">40px</span></label>
+                            <input type="range" id="font-size" min="20" max="80" value="40" oninput="updateTextDesign()">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Position X:</label>
+                                <input type="range" id="pos-x" min="20" max="80" value="50" oninput="updateTextDesign()">
+                            </div>
+                            <div class="form-group">
+                                <label>Position Y:</label>
+                                <input type="range" id="pos-y" min="20" max="70" value="40" oninput="updateTextDesign()">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Text Style:</label>
+                            <div class="style-options">
+                                <button type="button" class="style-btn" id="btn-bold" onclick="toggleTextStyle('bold')"><b>B</b></button>
+                                <button type="button" class="style-btn" id="btn-italic" onclick="toggleTextStyle('italic')"><i>I</i></button>
+                                <button type="button" class="style-btn" id="btn-uppercase" onclick="toggleTextStyle('uppercase')">AA</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="image-panel" class="design-panel">
+                        <div class="upload-area" id="upload-area" onclick="document.getElementById('image-upload').click()">
+                            <div class="upload-icon">📤</div>
+                            <p style="font-weight: 600; color: #4a5568; margin-bottom: 5px;">Click to upload image</p>
+                            <p style="color: #a0aec0; font-size: 0.9rem;">or drag and drop here</p>
+                            <p style="color: #cbd5e0; font-size: 0.8rem; margin-top: 10px;">Supports: JPG, PNG, SVG (Max
+                                5MB)</p>
+                            <input type="file" id="image-upload" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+                        </div>
+
+                        <div id="image-controls" style="display: none; margin-top: 20px;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Size:</label>
+                                    <input type="range" id="img-size" min="10" max="100" value="50" oninput="updateImageDesign()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Rotation:</label>
+                                    <input type="range" id="img-rotate" min="0" max="360" value="0" oninput="updateImageDesign()">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Position X:</label>
+                                    <input type="range" id="img-pos-x" min="20" max="80" value="50" oninput="updateImageDesign()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Position Y:</label>
+                                    <input type="range" id="img-pos-y" min="20" max="70" value="40" oninput="updateImageDesign()">
+                                </div>
+                            </div>
+
+                            <button class="btn-secondary" onclick="removeImage()" style="width: 100%;">Remove Image</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group shirt-color-group" style="margin-top: 25px; padding-top: 25px; border-top: 2px solid #e2e8f0;">
+                        <label>Shirt Color:</label>
+                        <div class="color-presets">
+                            <button class="color-btn" style="background: #ffffff;" title="White" onclick="setShirtColor('#ffffff')"></button>
+                            <button class="color-btn" style="background: #000000;" title="Black" onclick="setShirtColor('#000000')"></button>
+                            <button class="color-btn" style="background: #ff0000;" title="Red" onclick="setShirtColor('#ff0000')"></button>
+                            <button class="color-btn" style="background: #0000ff;" title="Blue" onclick="setShirtColor('#0000ff')"></button>
+                            <button class="color-btn" style="background: #008000;" title="Green" onclick="setShirtColor('#008000')"></button>
+                            <button class="color-btn" style="background: #ffff00;" title="Yellow" onclick="setShirtColor('#ffff00')"></button>
+                            <button class="color-btn" style="background: #ffa500;" title="Orange" onclick="setShirtColor('#ffa500')"></button>
+                            <button class="color-btn" style="background: #800080;" title="Purple" onclick="setShirtColor('#800080')"></button>
+                            <button class="color-btn" style="background: #ffc0cb;" title="Pink" onclick="setShirtColor('#ffc0cb')"></button>
+                            <button class="color-btn" style="background: #808080;" title="Gray" onclick="setShirtColor('#808080')"></button>
+                            <input type="color" id="shirt-color" value="#ffffff" class="color-picker" title="Custom Color" onchange="setShirtColor(this.value)">
+                        </div>
+                    </div>
+
+                    <button class="btn-add" onclick="addCustomToCart()">Add to Cart - ₱<span id="custom-price">500</span></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- LOGIN SECTION -->
+        <section id="login-section" class="box">
+            <div class="auth-container">
+                <div class="auth-left">
+                    <h3>Welcome Back! 👋</h3>
+                    <p style="color: #718096; margin-bottom: 25px;">Login to access your account and track your orders.
+                    </p>
+
+                    <div class="form-group">
+                        <label>Email Address:</label>
+                        <input type="email" id="login-email" placeholder="your@email.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Password:</label>
+                        <input type="password" id="login-pass" placeholder="Enter your password">
+                    </div>
+
+                    <button class="btn-primary" onclick="login()" style="width: 100%;">Login</button>
+
+                    <div class="auth-switch">
+                        <p>Don't have an account? <span onclick="showSection('signup-section')">Sign Up Here</span></p>
+                    </div>
+                </div>
+
+                <div class="auth-right">
+                    <h4>Why Join SHIRT-IT?</h4>
+                    <ul>
+                        <li>Save your designs forever</li>
+                        <li>Track orders in real-time</li>
+                        <li>Exclusive member discounts</li>
+                        <li>Faster checkout experience</li>
+                        <li>Early access to new designs</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SIGN UP SECTION -->
+        <section id="signup-section" class="box">
+            <h3>Create Your Account</h3>
+            <p style="color: #718096; margin-bottom: 30px;">Fill in your details to start ordering custom apparel!</p>
+
+            <div style="max-width: 700px; margin: 0 auto;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>First Name *</label>
+                        <input type="text" id="signup-firstname" placeholder="Juan">
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name *</label>
+                        <input type="text" id="signup-lastname" placeholder="Dela Cruz">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Email Address *</label>
+                        <input type="email" id="signup-email" placeholder="juan@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number *</label>
+                        <input type="tel" id="signup-phone" placeholder="0917 123 4567">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Password * (min 6 characters)</label>
+                        <input type="password" id="signup-pass" placeholder="Create a password">
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm Password *</label>
+                        <input type="password" id="signup-confirm" placeholder="Confirm your password">
+                    </div>
+                </div>
+
+                <h4 class="section-title">Delivery Address</h4>
+
+                <div class="form-group">
+                    <label>Street Address *</label>
+                    <input type="text" id="signup-street" placeholder="123 Main Street, Apartment 4B">
+                </div>
+
+                <div class="form-row three-col" style="grid-template-columns: 1fr 1fr 1fr;">
+                    <div class="form-group">
+                        <label>City *</label>
+                        <input type="text" id="signup-city" placeholder="Manila">
+                    </div>
+                    <div class="form-group">
+                        <label>Province/State *</label>
+                        <input type="text" id="signup-province" placeholder="Metro Manila">
+                    </div>
+                    <div class="form-group">
+                        <label>ZIP Code *</label>
+                        <input type="text" id="signup-zip" placeholder="1000">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Country *</label>
+                    <select id="signup-country">
+                        <option value="">Select Country</option>
+                        <option value="Philippines" selected>Philippines</option>
+                        <option value="USA">United States</option>
+                        <option value="UK">United Kingdom</option>
+                        <option value="Canada">Canada</option>
+                        <option value="Australia">Australia</option>
+                        <option value="Japan">Japan</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="signup-terms">
+                    <label for="signup-terms">I agree to the Terms & Conditions and Privacy Policy *</label>
+                </div>
+
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="signup-newsletter">
+                    <label for="signup-newsletter">Subscribe to our newsletter for exclusive deals and updates</label>
+                </div>
+
+                <button class="btn-primary" onclick="signup()" style="width: 100%; margin-top: 10px;">Create Account</button>
+
+                <div class="auth-switch">
+                    <p>Already have an account? <span onclick="showSection('login-section')">Login Here</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROFILE SECTION -->
+        <section id="profile-section" class="box">
+            <h3>My Profile</h3>
+            <div class="profile-container">
+                <div class="profile-info">
+                    <h4>Personal Information</h4>
+                    <p style="margin: 10px 0;"><strong>Name:</strong> <span id="profile-name">-</span></p>
+                    <p style="margin: 10px 0;"><strong>Email:</strong> <span id="profile-email">-</span></p>
+                    <p style="margin: 10px 0;"><strong>Phone:</strong> <span id="profile-phone">-</span></p>
+
+                    <h4 style="margin-top: 25px;">Delivery Address</h4>
+                    <p id="profile-address" style="color: #718096; line-height: 1.6;">-</p>
+
+                    <button class="btn-secondary" onclick="logout()" style="margin-top: 25px; width: 100%;">Logout</button>
+                </div>
+
+                <div class="order-history">
+                    <h4>Order History</h4>
+                    <div id="order-list">
+                        <p style="color: #a0aec0; text-align: center; padding: 40px;">No orders yet. Start shopping! 🛍️
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+
+        <!-- CART SECTION -->
+        <section id="cart-section" class="box">
+            <h3>Your Shopping Cart 🛒</h3>
+            <div id="cart-empty" style="text-align: center; padding: 60px 20px; color: #a0aec0;">
+                <div style="font-size: 4rem; margin-bottom: 20px;">🛒</div>
+                <p style="font-size: 1.2rem; margin-bottom: 10px;">Your cart is empty</p>
+                <p style="margin-bottom: 25px;">Add some awesome designs!</p>
+                <button class="btn-primary" onclick="showSection('gallery')">Browse Shop</button>
+            </div>
+
+            <div id="cart-content" style="display: none;">
+                <table id="cart-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Details</th>
+                            <th>Price</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cart-list"></tbody>
+                </table>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 30px; flex-wrap: wrap; gap: 20px;">
+                    <div class="promo-row">
+                        <input type="text" id="promo-input" placeholder="Enter promo code (try: PROMO10)">
+                        <button onclick="applyPromo()">Apply</button>
+                    </div>
+                    <div style="text-align: right;">
+                        <p style="color: #718096; font-size: 0.9rem; margin-bottom: 5px;">Subtotal</p>
+                        <h2 style="color: #667eea; font-size: 2rem; margin: 0;">₱<span id="total-price">0</span></h2>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 25px;">
+                    <button class="btn-secondary" onclick="showSection('gallery')" style="background: #718096;">Continue Shopping</button>
+                    <button class="btn-primary" onclick="goToCheckout()">Proceed to Checkout</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHECKOUT SECTION -->
+        <section id="checkout-section" class="box">
+            <h3>Checkout 💳</h3>
+            <div class="checkout-container">
+                <div class="checkout-left">
+                    <h4>Order Summary</h4>
+                    <div id="checkout-items" style="margin-bottom: 20px;"></div>
+                    <div class="checkout-total">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span>Subtotal</span>
+                            <span>₱<span id="checkout-subtotal">0</span></span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px; color: #11998e;">
+                            <span>Discount</span>
+                            <span>-₱<span id="checkout-discount">0</span></span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 1.3rem; font-weight: 700; color: #667eea; margin-top: 15px; padding-top: 15px; border-top: 2px solid #e2e8f0;">
+                            <span>Total</span>
+                            <span>₱<span id="checkout-total-price">0</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="checkout-right">
+                    <h4>Delivery Information</h4>
+                    <div id="checkout-address" style="background: white; padding: 20px; border-radius: 12px; margin-bottom: 25px; border: 1px solid #e2e8f0;">
+                        <p style="color: #a0aec0;">Please login to see your address</p>
+                    </div>
+
+                    <h4>Payment Method</h4>
+                    <div class="payment-options">
+                        <label class="payment-option">
+                            <input type="radio" name="payment" value="cod" checked onchange="selectPayment(this)">
+                            <span>💵 Cash on Delivery (COD)</span>
+                        </label>
+                        <label class="payment-option">
+                            <input type="radio" name="payment" value="gcash" onchange="selectPayment(this)">
+                            <span>📱 GCash</span>
+                        </label>
+                        <label class="payment-option">
+                            <input type="radio" name="payment" value="card" onchange="selectPayment(this)">
+                            <span>💳 Credit/Debit Card</span>
+                        </label>
+                    </div>
+
+                    <div id="payment-details" style="display: none; margin-bottom: 25px;">
+                        <div class="form-group">
+                            <label>Card Number</label>
+                            <input type="text" placeholder="1234 5678 9012 3456" maxlength="19">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Expiry</label>
+                                <input type="text" placeholder="MM/YY" maxlength="5">
+                            </div>
+                            <div class="form-group">
+                                <label>CVV</label>
+                                <input type="text" placeholder="123" maxlength="3">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary" onclick="placeOrder()" style="width: 100%; margin-bottom: 12px;">Place Order</button>
+                    <button class="btn-secondary" onclick="showSection('cart-section')" style="width: 100%; background: #718096;">Back to Cart</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADMIN DASHBOARD -->
+        <section id="admin-dashboard" class="box">
+            <div class="admin-header">
+                <h3>🔐 Admin Dashboard</h3>
+                <button class="btn-secondary" onclick="adminLogout()" style="background: #f5576c;">Logout Admin</button>
+            </div>
+
+            <div class="admin-stats">
+                <div class="stat-card">
+                    <h4>Total Users</h4>
+                    <p id="admin-total-users">0</p>
+                </div>
+                <div class="stat-card">
+                    <h4>Total Orders</h4>
+                    <p id="admin-total-orders">0</p>
+                </div>
+                <div class="stat-card">
+                    <h4>Total Revenue</h4>
+                    <p id="admin-total-revenue">₱0</p>
+                </div>
+                <div class="stat-card">
+                    <h4>Active Carts</h4>
+                    <p id="admin-active-carts">0</p>
+                </div>
+            </div>
+
+            <div class="admin-tabs">
+                <button class="admin-tab active" onclick="showAdminTab('products')">📦 Products</button>
+                <button class="admin-tab" onclick="showAdminTab('orders')">📋 Orders</button>
+                <button class="admin-tab" onclick="showAdminTab('customers')">👥 Customers</button>
+                <button class="admin-tab" onclick="showAdminTab('logins')">🔑 Login History</button>
+                <button class="admin-tab" onclick="showAdminTab('carts')">🛒 Active Carts</button>
+            </div>
+
+            <!-- Products Management -->
+            <div id="admin-products" class="admin-panel active">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h4>Manage Products</h4>
+                    <button class="btn-primary" onclick="showAddProductForm()">+ Add New Product</button>
+                </div>
+
+                <div id="add-product-form" style="display: none; margin-bottom: 30px; padding: 25px; background: #f7fafc; border-radius: 16px; border: 2px solid #e2e8f0;">
+                    <h5 style="margin-bottom: 20px; color: #667eea;">Add New Product</h5>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Product Name:</label>
+                            <input type="text" id="new-product-name" placeholder="e.g. Summer Vibes">
+                        </div>
+                        <div class="form-group">
+                            <label>Price (₱):</label>
+                            <input type="number" id="new-product-price" placeholder="700">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Type:</label>
+                            <select id="new-product-type">
+                                <option value="tshirt">T-Shirt</option>
+                                <option value="jersey">Jersey</option>
+                                <option value="hoodie">Hoodie</option>
+                                <option value="tank">Tank Top</option>
+                                <option value="longsleeve">Long Sleeve</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Color:</label>
+                            <input type="color" id="new-product-color" value="#000000">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Display Text:</label>
+                        <input type="text" id="new-product-text" placeholder="Text to display on shirt">
+                    </div>
+                    <div class="form-group">
+                        <label>Description:</label>
+                        <input type="text" id="new-product-desc" placeholder="Short description">
+                    </div>
+                    <div class="form-group">
+                        <label>Image URL (optional):</label>
+                        <input type="text" id="new-product-image" placeholder="https://...">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-primary" onclick="addNewProduct()">Save Product</button>
+                        <button class="btn-secondary" onclick="hideAddProductForm()" style="background: #718096;">Cancel</button>
+                    </div>
+                </div>
+
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Price</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-products-list"></tbody>
+                </table>
+            </div>
+
+            <!-- Orders Management -->
+            <div id="admin-orders" class="admin-panel">
+                <h4>All Orders</h4>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-orders-list"></tbody>
+                </table>
+            </div>
+
+            <!-- Customers Management -->
+            <div id="admin-customers" class="admin-panel">
+                <h4>Customer Management</h4>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Orders</th>
+                            <th>Total Spent</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-customers-list"></tbody>
+                </table>
+            </div>
+
+            <!-- Login History -->
+            <div id="admin-logins" class="admin-panel">
+                <h4>Login History</h4>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Type</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-logins-list"></tbody>
+                </table>
+            </div>
+
+            <!-- Active Carts -->
+            <div id="admin-carts" class="admin-panel">
+                <h4>Active Shopping Carts</h4>
+                <div id="admin-carts-list" style="margin-top: 20px;"></div>
+            </div>
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
